@@ -15,7 +15,7 @@ export const useCategoryFilterStore = create<CategoryFilterState>()((set) => ({
   filter: "empresarial",
   init: () => {
     const saved = localStorage.getItem("axis-category-filter") as CategoryFilter | null;
-    if (saved === "empresarial" || saved === "pessoal" || saved === "ambos") {
+    if (saved === "empresarial" || saved === "pessoal" || saved === "consultoria" || saved === "ambos") {
       set({ filter: saved });
     }
   },

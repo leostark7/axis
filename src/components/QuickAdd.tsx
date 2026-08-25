@@ -10,7 +10,7 @@ import VoiceButton from "./VoiceButton";
 import { Sparkles, Loader2 } from "lucide-react";
 
 const TYPES: ItemType[] = ["idea", "task", "script", "event"];
-const CATEGORIES: ItemCategory[] = ["empresarial", "pessoal"];
+const CATEGORIES: ItemCategory[] = ["empresarial", "pessoal", "consultoria"];
 
 export default function QuickAdd() {
   const addItem = useAxisStore((s) => s.addItem);

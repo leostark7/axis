@@ -11,7 +11,7 @@ import ReactionBar from "./ReactionBar";
 import { X, Trash2, CalendarPlus, Repeat, Building2, ClipboardList, Loader2 } from "lucide-react";
 
 const TYPES: ItemType[] = ["idea", "task", "script", "event"];
-const CATEGORIES: ItemCategory[] = ["empresarial", "pessoal"];
+const CATEGORIES: ItemCategory[] = ["empresarial", "pessoal", "consultoria"];
 const FREQS: RecurrenceFreq[] = ["daily", "weekly", "monthly"];
 
 export default function ItemModal({ item, onClose }: { item: Item; onClose: () => void }) {

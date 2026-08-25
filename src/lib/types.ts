@@ -1,10 +1,11 @@
 export type ItemType = "idea" | "task" | "event" | "script";
 
-export type ItemCategory = "empresarial" | "pessoal";
+export type ItemCategory = "empresarial" | "pessoal" | "consultoria";
 
 export const CATEGORY_LABEL: Record<ItemCategory, string> = {
   empresarial: "Empresarial",
   pessoal: "Pessoal",
+  consultoria: "Consultoria",
 };
 
 export type ScriptStage = "rascunho" | "gravacao" | "edicao" | "publicacao";
