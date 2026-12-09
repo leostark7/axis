@@ -16,8 +16,17 @@ export interface Krast7Prazo {
   cnpj: string | null;
 }
 
+export interface Krast7Pendencia {
+  competencia: string; // yyyy-MM
+  etapa: string;
+  diasParado: number;
+  empresaNome: string | null;
+  cnpj: string | null;
+}
+
 interface Krast7AgendaState {
   prazos: Krast7Prazo[];
+  pendencias: Krast7Pendencia[];
   loaded: boolean;
   available: boolean;
   init: () => void;
@@ -28,13 +37,22 @@ let started = false;
 
 async function load(set: (p: Partial<Krast7AgendaState>) => void) {
   try {
-    const res = await fetch("/api/krast7/agenda");
-    if (!res.ok) {
+    const [agendaRes, pendRes] = await Promise.all([
+      fetch("/api/krast7/agenda"),
+      fetch("/api/krast7/pendencias"),
+    ]);
+    if (!agendaRes.ok) {
       set({ loaded: true, available: false });
       return;
     }
-    const data = await res.json();
-    set({ prazos: data.itens ?? [], loaded: true, available: true });
+    const agenda = await agendaRes.json();
+    const pend = pendRes.ok ? await pendRes.json() : { pendencias: [] };
+    set({
+      prazos: agenda.itens ?? [],
+      pendencias: pend.pendencias ?? [],
+      loaded: true,
+      available: true,
+    });
   } catch {
     set({ loaded: true, available: false });
   }
@@ -42,6 +60,7 @@ async function load(set: (p: Partial<Krast7AgendaState>) => void) {
 
 export const useKrast7AgendaStore = create<Krast7AgendaState>()((set) => ({
   prazos: [],
+  pendencias: [],
   loaded: false,
   available: false,
   init: () => {

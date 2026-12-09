@@ -12,6 +12,7 @@ import { DEMANDA_STATUS_COLOR, DEMANDA_STATUS_LABEL } from "@/lib/demandTypes";
 import { TYPE_LABEL } from "@/lib/types";
 import DemandaModal from "@/components/DemandaModal";
 import ItemModal from "@/components/ItemModal";
+import Krast7ClientPanel from "@/components/Krast7ClientPanel";
 import { ArrowLeft, Trash2, FileText } from "lucide-react";
 
 const STATUSES: ClientStatus[] = ["ativo", "pausado", "encerrado"];
@@ -155,6 +156,8 @@ export default function ClienteDetailPage() {
           className="mt-2 w-full resize-none rounded-xl border border-[#101a2e]/10 bg-white/70 px-3 py-2 text-xs text-[#101a2e] outline-none"
         />
       </div>
+
+      <Krast7ClientPanel cnpj={client.cnpj} />
 
       <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#101a2e]/50">
         Demandas ({clientDemandas.length})

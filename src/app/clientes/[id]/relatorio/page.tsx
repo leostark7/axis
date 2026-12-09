@@ -11,6 +11,7 @@ import { useDocumentStore } from "@/lib/documentStore";
 import { CLIENT_STATUS_LABEL } from "@/lib/clientTypes";
 import { DEMANDA_STATUS_LABEL } from "@/lib/demandTypes";
 import { TYPE_LABEL } from "@/lib/types";
+import Krast7ClientPanel from "@/components/Krast7ClientPanel";
 import { ArrowLeft, Printer, Zap } from "lucide-react";
 
 export default function ClienteRelatorioPage() {
@@ -103,6 +104,8 @@ export default function ClienteRelatorioPage() {
             <div className="text-[11px] text-amber-700/70">documentos entregues</div>
           </div>
         </div>
+
+        <Krast7ClientPanel cnpj={client.cnpj} print />
 
         <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#101a2e]/50">
           O que já entregamos
