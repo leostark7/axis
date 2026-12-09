@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  addDays,
   differenceInCalendarDays,
   endOfWeek,
   format,
@@ -15,8 +16,10 @@ import { useAxisStore } from "@/lib/store";
 import { useDemandStore } from "@/lib/demandStore";
 import { useClientStore } from "@/lib/clientStore";
 import { DEMANDA_STATUS_LABEL } from "@/lib/demandTypes";
+import { useKrast7AgendaStore } from "@/lib/krast7AgendaStore";
 import {
   TrendingUp,
+  Landmark,
   TrendingDown,
   AlertOctagon,
   Sparkles,
@@ -61,6 +64,9 @@ export default function PainelPage() {
   const initDemandas = useDemandStore((s) => s.init);
   const clients = useClientStore((s) => s.clients);
   const initClients = useClientStore((s) => s.init);
+  const krast7Prazos = useKrast7AgendaStore((s) => s.prazos);
+  const krast7Pendencias = useKrast7AgendaStore((s) => s.pendencias);
+  const krast7Available = useKrast7AgendaStore((s) => s.available);
   const [insight, setInsight] = useState<string | null>(null);
   const [loadingInsight, setLoadingInsight] = useState(false);
 
@@ -125,12 +131,33 @@ export default function PainelPage() {
   const avgWeekly = last4Weeks.reduce((a, b) => a + b, 0) / 4;
   const forecastWeeks = avgWeekly > 0 ? Math.ceil(openDemandas / avgWeekly) : null;
 
+  // Fiscal (KRAST7)
+  const todayKey = format(now, "yyyy-MM-dd");
+  const in7Key = format(addDays(now, 7), "yyyy-MM-dd");
+  const onlyDigits = (v: string | null) => (v ?? "").replace(/\D/g, "");
+  const fiscal7 = krast7Prazos.filter((p) => p.data >= todayKey && p.data <= in7Key);
+  const fiscalOverdue = krast7Prazos.filter((p) => p.data < todayKey && p.origem !== "das");
+  const proximoDasData = krast7Prazos
+    .filter((p) => p.origem === "das" && p.data >= todayKey)
+    .map((p) => p.data)
+    .sort()[0];
+  const proximoDas = proximoDasData
+    ? {
+        data: proximoDasData,
+        empresas: krast7Prazos.filter((p) => p.origem === "das" && p.data === proximoDasData).length,
+        dias: differenceInCalendarDays(new Date(proximoDasData + "T00:00:00"), now),
+      }
+    : null;
+  const fiscalEmpresasComPendencia = new Set(krast7Pendencias.map((p) => onlyDigits(p.cnpj))).size;
+
   const clientHealth = clients.map((c) => {
+    const digits = onlyDigits(c.cnpj);
+    const fiscalSoon = digits ? fiscal7.filter((p) => onlyDigits(p.cnpj) === digits).length : 0;
     const pending = demandas.filter((d) => d.clientId === c.id && d.status !== "concluida").length;
     const overdue = demandas.filter(
       (d) => d.clientId === c.id && d.status !== "concluida" && d.dueDate && differenceInCalendarDays(now, new Date(d.dueDate + "T00:00:00")) >= 0
     ).length;
-    return { ...c, pending, overdue };
+    return { ...c, pending, overdue, fiscalSoon };
   });
 
   async function generateInsight() {
@@ -142,6 +169,9 @@ export default function PainelPage() {
       `Demandas atrasadas: ${overdueDemandas.length}`,
       `Itens atrasados: ${overdueItems.length}`,
       `Ritmo médio de conclusão nas últimas 4 semanas: ${avgWeekly.toFixed(1)} por semana`,
+      krast7Available
+        ? `Fiscal (KRAST7): ${fiscal7.length} vencimentos nos próximos 7 dias; ${fiscalOverdue.length} tarefas/OS fiscais atrasadas; ${krast7Pendencias.length} etapas de fechamento pendentes${proximoDas ? `; próximo DAS em ${proximoDas.dias} dias para ${proximoDas.empresas} empresas` : ""}`
+        : "",
       bottleneckByClient ? `Cliente com mais atrasos: ${bottleneckByClient.name} (${bottleneckByClient.count})` : "",
     ]
       .filter(Boolean)
@@ -196,6 +226,45 @@ export default function PainelPage() {
           accent="text-blue-600"
         />
       </div>
+
+      {krast7Available && (
+        <div className="mb-6">
+          <h2 className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#101a2e]/50">
+            <Landmark size={13} />
+            Fiscal · KRAST7
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiCard
+              label="Próximo DAS"
+              value={proximoDas ? (proximoDas.dias === 0 ? "hoje" : `${proximoDas.dias} dias`) : "—"}
+              sub={
+                proximoDas
+                  ? `${proximoDas.empresas} empresas · ${format(new Date(proximoDas.data + "T00:00:00"), "d 'de' MMM", { locale: ptBR })}`
+                  : "nenhum vencimento calculado"
+              }
+              accent={proximoDas && proximoDas.dias <= 3 ? "text-red-500" : "text-indigo-600"}
+            />
+            <KpiCard
+              label="Vencem em 7 dias"
+              value={fiscal7.length}
+              sub="vencimentos fiscais (DAS, tarefas, OS)"
+              accent="text-indigo-600"
+            />
+            <KpiCard
+              label="Fiscal atrasado"
+              value={fiscalOverdue.length}
+              sub="tarefas/OS do KRAST7 vencidas"
+              accent={fiscalOverdue.length > 0 ? "text-red-500" : "text-emerald-600"}
+            />
+            <KpiCard
+              label="Fechamento pendente"
+              value={krast7Pendencias.length}
+              sub={`etapas em ${fiscalEmpresasComPendencia} empresa${fiscalEmpresasComPendencia !== 1 ? "s" : ""}`}
+              accent={krast7Pendencias.length > 0 ? "text-amber-600" : "text-emerald-600"}
+            />
+          </div>
+        </div>
+      )}
 
       {bottleneckByClient && (
         <div className="glass mb-5 flex items-center gap-3 rounded-2xl border-amber-300/50 p-4">
@@ -263,6 +332,14 @@ export default function PainelPage() {
               >
                 <span className="font-medium text-[#101a2e]">{c.name}</span>
                 <span className="flex items-center gap-2">
+                  {c.fiscalSoon > 0 && (
+                    <span
+                      title="Vencimentos fiscais no KRAST7 nos próximos 7 dias"
+                      className="rounded-full bg-indigo-100 px-2 py-0.5 font-bold text-indigo-700"
+                    >
+                      {c.fiscalSoon} fiscal
+                    </span>
+                  )}
                   {c.overdue > 0 && (
                     <span className="rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-600">
                       {c.overdue} atrasada{c.overdue > 1 ? "s" : ""}
