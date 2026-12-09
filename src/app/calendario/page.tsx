@@ -23,6 +23,8 @@ import QuickAdd from "@/components/QuickAdd";
 import StatsDashboard from "@/components/StatsDashboard";
 import DayModal from "@/components/DayModal";
 import CategoryFilterToggle from "@/components/CategoryFilterToggle";
+import Krast7Chip from "@/components/Krast7Chip";
+import { useKrast7AgendaStore } from "@/lib/krast7AgendaStore";
 import { useCategoryFilterStore } from "@/lib/categoryFilterStore";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -33,6 +35,8 @@ export default function CalendarPage() {
   const allItems = useAxisStore((s) => s.items);
   const scheduleItem = useAxisStore((s) => s.scheduleItem);
   const categoryFilter = useCategoryFilterStore((s) => s.filter);
+  const krast7Prazos = useKrast7AgendaStore((s) => s.prazos);
+  const showKrast7 = categoryFilter === "empresarial" || categoryFilter === "ambos";
   const items =
     categoryFilter === "ambos" ? allItems : allItems.filter((it) => (it.category ?? "empresarial") === categoryFilter);
   const [cursor, setCursor] = useState(new Date());
@@ -55,6 +59,12 @@ export default function CalendarPage() {
 
   function itemsForDay(day: Date) {
     return items.filter((it) => it.date && isSameDay(new Date(it.date + "T00:00:00"), day));
+  }
+
+  function krast7ForDay(day: Date) {
+    if (!showKrast7) return [];
+    const key = format(day, "yyyy-MM-dd");
+    return krast7Prazos.filter((p) => p.data === key);
   }
 
   function handleDrop(e: React.DragEvent, day: Date) {
@@ -145,9 +155,12 @@ export default function CalendarPage() {
         >
           {days.map((day) => {
             const dayItems = itemsForDay(day);
+            const dayKrast7 = krast7ForDay(day);
             const today = isToday(day);
             const capped = view === "month" ? dayItems.slice(0, MONTH_CELL_LIMIT) : dayItems;
-            const hiddenCount = dayItems.length - capped.length;
+            const krastRoom = view === "month" ? Math.max(0, MONTH_CELL_LIMIT - capped.length) : dayKrast7.length;
+            const cappedKrast7 = dayKrast7.slice(0, krastRoom);
+            const hiddenCount = dayItems.length - capped.length + (dayKrast7.length - cappedKrast7.length);
             return (
               <div
                 key={day.toISOString()}
@@ -173,6 +186,9 @@ export default function CalendarPage() {
                   {capped.map((it) => (
                     <ItemChip key={it.id} item={it} onUnschedule={() => scheduleItem(it.id, null)} />
                   ))}
+                  {cappedKrast7.map((p) => (
+                    <Krast7Chip key={p.id} prazo={p} compact />
+                  ))}
                   {hiddenCount > 0 && (
                     <button
                       onClick={(e) => {
@@ -196,7 +212,12 @@ export default function CalendarPage() {
       </div>
 
       {selectedDay && (
-        <DayModal day={selectedDay} items={itemsForDay(selectedDay)} onClose={() => setSelectedDay(null)} />
+        <DayModal
+          day={selectedDay}
+          items={itemsForDay(selectedDay)}
+          krast7={krast7ForDay(selectedDay)}
+          onClose={() => setSelectedDay(null)}
+        />
       )}
 
       <div className="glass hidden w-72 shrink-0 flex-col gap-2 border-l p-4 md:flex">

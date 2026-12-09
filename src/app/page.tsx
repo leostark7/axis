@@ -14,6 +14,8 @@ import { DEMANDA_STATUS_COLOR, DEMANDA_STATUS_LABEL } from "@/lib/demandTypes";
 import { useChatUiStore } from "@/lib/chatUiStore";
 import { useCategoryFilterStore } from "@/lib/categoryFilterStore";
 import CategoryFilterToggle from "@/components/CategoryFilterToggle";
+import Krast7Chip from "@/components/Krast7Chip";
+import { useKrast7AgendaStore } from "@/lib/krast7AgendaStore";
 import { ArrowRight, AlertTriangle, ClipboardList, Mic, LayoutDashboard, Tv } from "lucide-react";
 
 export default function HojePage() {
@@ -23,10 +25,17 @@ export default function HojePage() {
   const demandas = useDemandStore((s) => s.demandas);
   const openWithVoice = useChatUiStore((s) => s.openWithVoice);
   const categoryFilter = useCategoryFilterStore((s) => s.filter);
+  const krast7Prazos = useKrast7AgendaStore((s) => s.prazos);
+  const krast7Available = useKrast7AgendaStore((s) => s.available);
 
   useEffect(() => {
     initDemandas();
   }, [initDemandas]);
+
+  const todayKey = format(new Date(), "yyyy-MM-dd");
+  const showKrast7 = categoryFilter === "empresarial" || categoryFilter === "ambos";
+  const krast7Today = showKrast7 ? krast7Prazos.filter((p) => p.data === todayKey) : [];
+  const krast7Overdue = showKrast7 ? krast7Prazos.filter((p) => p.data < todayKey) : [];
 
   const items =
     categoryFilter === "ambos" ? allItems : allItems.filter((it) => (it.category ?? "empresarial") === categoryFilter);
@@ -129,6 +138,36 @@ export default function HojePage() {
           </div>
         )}
       </div>
+
+      {krast7Available && showKrast7 && (krast7Today.length > 0 || krast7Overdue.length > 0) && (
+        <div className="glass mb-5 rounded-2xl p-4">
+          <h2 className="mb-2 text-sm font-bold text-indigo-700">🏛️ Prazos no KRAST7</h2>
+          {krast7Overdue.length > 0 && (
+            <>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-red-600">
+                Atrasados ({krast7Overdue.length})
+              </p>
+              <div className="mb-3 flex flex-col gap-1.5">
+                {krast7Overdue.map((p) => (
+                  <Krast7Chip key={p.id} prazo={p} />
+                ))}
+              </div>
+            </>
+          )}
+          {krast7Today.length > 0 && (
+            <>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#101a2e]/50">
+                Vencem hoje ({krast7Today.length})
+              </p>
+              <div className="flex flex-col gap-1.5">
+                {krast7Today.map((p) => (
+                  <Krast7Chip key={p.id} prazo={p} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {overdueItems.length > 0 && (
         <div className="glass mb-5 rounded-2xl border-amber-300/50 p-4">

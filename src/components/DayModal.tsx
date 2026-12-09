@@ -6,6 +6,8 @@ import { ptBR } from "date-fns/locale";
 import { Item, ItemType, TYPE_LABEL } from "@/lib/types";
 import { useAxisStore } from "@/lib/store";
 import ItemChip from "./ItemChip";
+import Krast7Chip from "./Krast7Chip";
+import { Krast7Prazo } from "@/lib/krast7AgendaStore";
 import { X, Plus } from "lucide-react";
 
 const TYPES: ItemType[] = ["idea", "task", "script", "event"];
@@ -13,10 +15,12 @@ const TYPES: ItemType[] = ["idea", "task", "script", "event"];
 export default function DayModal({
   day,
   items,
+  krast7 = [],
   onClose,
 }: {
   day: Date;
   items: Item[];
+  krast7?: Krast7Prazo[];
   onClose: () => void;
 }) {
   const scheduleItem = useAxisStore((s) => s.scheduleItem);
@@ -50,13 +54,16 @@ export default function DayModal({
           </button>
         </div>
         <div className="mb-3 flex flex-col gap-2 overflow-y-auto">
-          {items.length === 0 && (
+          {items.length === 0 && krast7.length === 0 && (
             <p className="text-sm text-[#101a2e]/55">Nada agendado pra esse dia ainda.</p>
           )}
           {items.map((it) => (
             <div key={it.id} className="text-sm">
               <ItemChip item={it} onUnschedule={() => scheduleItem(it.id, null)} />
             </div>
+          ))}
+          {krast7.map((p) => (
+            <Krast7Chip key={p.id} prazo={p} />
           ))}
         </div>
 
