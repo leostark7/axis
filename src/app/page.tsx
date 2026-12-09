@@ -14,7 +14,7 @@ import { DEMANDA_STATUS_COLOR, DEMANDA_STATUS_LABEL } from "@/lib/demandTypes";
 import { useChatUiStore } from "@/lib/chatUiStore";
 import { useCategoryFilterStore } from "@/lib/categoryFilterStore";
 import CategoryFilterToggle from "@/components/CategoryFilterToggle";
-import Krast7Chip from "@/components/Krast7Chip";
+import Krast7Chip, { Krast7DasGroup } from "@/components/Krast7Chip";
 import { useKrast7AgendaStore } from "@/lib/krast7AgendaStore";
 import { ArrowRight, AlertTriangle, ClipboardList, Mic, LayoutDashboard, Tv } from "lucide-react";
 
@@ -160,9 +160,12 @@ export default function HojePage() {
                 Vencem hoje ({krast7Today.length})
               </p>
               <div className="flex flex-col gap-1.5">
-                {krast7Today.map((p) => (
-                  <Krast7Chip key={p.id} prazo={p} />
-                ))}
+                {krast7Today
+                  .filter((p) => p.origem !== "das")
+                  .map((p) => (
+                    <Krast7Chip key={p.id} prazo={p} />
+                  ))}
+                <Krast7DasGroup prazos={krast7Today.filter((p) => p.origem === "das")} />
               </div>
             </>
           )}

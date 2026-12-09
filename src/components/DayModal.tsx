@@ -6,7 +6,7 @@ import { ptBR } from "date-fns/locale";
 import { Item, ItemType, TYPE_LABEL } from "@/lib/types";
 import { useAxisStore } from "@/lib/store";
 import ItemChip from "./ItemChip";
-import Krast7Chip from "./Krast7Chip";
+import Krast7Chip, { Krast7DasGroup } from "./Krast7Chip";
 import { Krast7Prazo } from "@/lib/krast7AgendaStore";
 import { X, Plus } from "lucide-react";
 
@@ -62,9 +62,12 @@ export default function DayModal({
               <ItemChip item={it} onUnschedule={() => scheduleItem(it.id, null)} />
             </div>
           ))}
-          {krast7.map((p) => (
-            <Krast7Chip key={p.id} prazo={p} />
-          ))}
+          {krast7
+            .filter((p) => p.origem !== "das")
+            .map((p) => (
+              <Krast7Chip key={p.id} prazo={p} />
+            ))}
+          <Krast7DasGroup prazos={krast7.filter((p) => p.origem === "das")} defaultOpen />
         </div>
 
         <div className="mt-auto border-t border-[#101a2e]/10 pt-3">

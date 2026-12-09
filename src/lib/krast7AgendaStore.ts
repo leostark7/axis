@@ -6,7 +6,7 @@ export type Krast7Prioridade = "baixa" | "normal" | "alta" | "urgente";
 
 export interface Krast7Prazo {
   id: string;
-  origem: "tarefa" | "os";
+  origem: "tarefa" | "os" | "das";
   titulo: string;
   descricao: string | null;
   data: string; // yyyy-MM-dd

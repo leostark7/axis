@@ -23,7 +23,7 @@ import QuickAdd from "@/components/QuickAdd";
 import StatsDashboard from "@/components/StatsDashboard";
 import DayModal from "@/components/DayModal";
 import CategoryFilterToggle from "@/components/CategoryFilterToggle";
-import Krast7Chip from "@/components/Krast7Chip";
+import Krast7Chip, { Krast7DasGroup } from "@/components/Krast7Chip";
 import { useKrast7AgendaStore } from "@/lib/krast7AgendaStore";
 import { useCategoryFilterStore } from "@/lib/categoryFilterStore";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -155,12 +155,20 @@ export default function CalendarPage() {
         >
           {days.map((day) => {
             const dayItems = itemsForDay(day);
-            const dayKrast7 = krast7ForDay(day);
+            const dayKrast7All = krast7ForDay(day);
+            const dayDas = dayKrast7All.filter((p) => p.origem === "das");
+            const dayKrast7 = dayKrast7All.filter((p) => p.origem !== "das");
             const today = isToday(day);
             const capped = view === "month" ? dayItems.slice(0, MONTH_CELL_LIMIT) : dayItems;
             const krastRoom = view === "month" ? Math.max(0, MONTH_CELL_LIMIT - capped.length) : dayKrast7.length;
             const cappedKrast7 = dayKrast7.slice(0, krastRoom);
-            const hiddenCount = dayItems.length - capped.length + (dayKrast7.length - cappedKrast7.length);
+            const showDasGroup =
+              dayDas.length > 0 && (view === "week" || capped.length + cappedKrast7.length < MONTH_CELL_LIMIT);
+            const hiddenCount =
+              dayItems.length -
+              capped.length +
+              (dayKrast7.length - cappedKrast7.length) +
+              (dayDas.length > 0 && !showDasGroup ? 1 : 0);
             return (
               <div
                 key={day.toISOString()}
@@ -189,6 +197,13 @@ export default function CalendarPage() {
                   {cappedKrast7.map((p) => (
                     <Krast7Chip key={p.id} prazo={p} compact />
                   ))}
+                  {showDasGroup && (
+                    <Krast7DasGroup
+                      prazos={dayDas}
+                      compact
+                      onClick={view === "month" ? () => setSelectedDay(day) : undefined}
+                    />
+                  )}
                   {hiddenCount > 0 && (
                     <button
                       onClick={(e) => {
