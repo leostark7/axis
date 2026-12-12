@@ -30,6 +30,7 @@ export interface Demanda {
   reactions: Reaction[];
   linkedItemId: string | null;
   clientId: string | null;
+  krast7TarefaId: string | null;
   createdAt: string;
   updatedAt: string;
 }

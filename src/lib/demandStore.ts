@@ -22,6 +22,7 @@ type DemandaRow = {
   reactions: Reaction[] | null;
   linked_item_id: string | null;
   client_id: string | null;
+  krast7_tarefa_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -49,6 +50,7 @@ function fromRow(row: DemandaRow): Demanda {
     reactions: row.reactions ?? [],
     linkedItemId: row.linked_item_id,
     clientId: row.client_id,
+    krast7TarefaId: row.krast7_tarefa_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -175,6 +177,14 @@ export const useDemandStore = create<DemandState>()((set, get) => ({
       })
       .eq("id", id);
     if (before && patch.status !== undefined && patch.status !== before.status) {
+      // Demanda enviada ao KRAST7: concluir/reabrir aqui reflete lá (só nesse sentido).
+      if (before.krast7TarefaId && (before.status === "concluida") !== (patch.status === "concluida")) {
+        fetch("/api/krast7/tarefas", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ demandaId: id, concluida: patch.status === "concluida" }),
+        }).catch(() => {});
+      }
       logActivity(`moveu a demanda para ${patch.status}`, "demanda", before.title, id);
     }
   },

@@ -10,7 +10,8 @@ import { TYPE_LABEL } from "@/lib/types";
 import ReactionBar from "./ReactionBar";
 import AttachmentPreview from "./AttachmentPreview";
 import { isFileTooLarge } from "@/lib/uploadLimits";
-import { X, Trash2, Paperclip, Loader2, Send, Link2, Building2, Clock } from "lucide-react";
+import { logActivity } from "@/lib/activityLog";
+import { X, Trash2, Paperclip, Loader2, Send, Link2, Building2, Clock, Landmark, CheckCircle2 } from "lucide-react";
 
 const STATUSES: DemandaStatus[] = ["aberta", "andamento", "concluida"];
 const supabase = createClient();
@@ -42,6 +43,9 @@ export default function DemandaModal({ demanda, onClose }: { demanda: Demanda; o
   const [linkedItemId, setLinkedItemId] = useState(demanda.linkedItemId ?? "");
   const [clientId, setClientId] = useState(demanda.clientId ?? "");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [krast7Id, setKrast7Id] = useState<string | null>(demanda.krast7TarefaId);
+  const [sendingKrast7, setSendingKrast7] = useState(false);
+  const [krast7Error, setKrast7Error] = useState<string | null>(null);
 
   useEffect(() => {
     loadComments(demanda.id);
@@ -51,6 +55,34 @@ export default function DemandaModal({ demanda, onClose }: { demanda: Demanda; o
 
   async function persist(patch: Partial<Demanda>) {
     await updateDemanda(demanda.id, patch);
+  }
+
+  const selectedClient = clients.find((c) => c.id === clientId);
+  const clientHasCnpj = (selectedClient?.cnpj ?? "").replace(/\D/g, "").length === 14;
+
+  async function handleSendToKrast7() {
+    setSendingKrast7(true);
+    setKrast7Error(null);
+    // Garante que título/descrição digitados já estão salvos antes de enviar.
+    await persist({ title, description });
+    try {
+      const res = await fetch("/api/krast7/tarefas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ demandaId: demanda.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setKrast7Error(data.error ?? "Não foi possível enviar ao KRAST7");
+      } else {
+        setKrast7Id(data.id);
+        if (!data.jaEnviada) logActivity("enviou ao KRAST7 a demanda", "demanda", title, demanda.id);
+      }
+    } catch {
+      setKrast7Error("Não foi possível enviar ao KRAST7");
+    } finally {
+      setSendingKrast7(false);
+    }
   }
 
   async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -217,6 +249,34 @@ export default function DemandaModal({ demanda, onClose }: { demanda: Demanda; o
               ))}
             </select>
           </div>
+
+          {selectedClient && (
+            <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50 p-3">
+              {krast7Id ? (
+                <div className="flex items-start gap-2 text-xs text-indigo-700">
+                  <CheckCircle2 size={14} className="mt-0.5 shrink-0" />
+                  <span>
+                    <span className="font-semibold">Enviada ao KRAST7.</span> Ao concluir ou reabrir aqui, a tarefa
+                    lá acompanha.
+                  </span>
+                </div>
+              ) : clientHasCnpj ? (
+                <button
+                  onClick={handleSendToKrast7}
+                  disabled={sendingKrast7}
+                  className="flex w-full items-center justify-center gap-1.5 text-xs font-semibold text-indigo-700 disabled:opacity-60"
+                >
+                  {sendingKrast7 ? <Loader2 size={13} className="animate-spin" /> : <Landmark size={13} />}
+                  Enviar ao KRAST7 como tarefa
+                </button>
+              ) : (
+                <p className="text-xs text-indigo-700/70">
+                  Pra enviar ao KRAST7, cadastre o CNPJ de {selectedClient.name} na página do cliente.
+                </p>
+              )}
+              {krast7Error && <p className="mt-1.5 text-[11px] font-medium text-red-600">{krast7Error}</p>}
+            </div>
+          )}
 
           <div className="mb-4">
             <span className="mb-1.5 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-[#101a2e]/50">
